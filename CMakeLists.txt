@@ -85,3 +85,15 @@ target_link_libraries(test_smoke PRIVATE
   abex_warnings
 )
 add_test(NAME smoke COMMAND test_smoke)
+
+add_executable(test_buffers tests/test_buffers.cpp)
+target_include_directories(test_buffers PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_buffers PRIVATE
+  gtest::gtest_main
+  Threads::Threads
+  abex_warnings
+)
+if(RT_LIB)
+  target_link_libraries(test_buffers PRIVATE ${RT_LIB})
+endif()
+add_test(NAME buffers COMMAND test_buffers)
