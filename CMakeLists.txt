@@ -81,6 +81,33 @@ target_link_libraries(abex_common_models PUBLIC
   abex_warnings
 )
 
+# Pure C++23 reactor networking layer (poller, reactor, TLS, TCP server/client)
+set(ABEX_NET_SOURCES
+  net/reactor.cpp
+  net/net_runtime.cpp
+  net/tls.cpp
+  net/tcp_connection.cpp
+  net/tcp_server.cpp
+  net/tcp_client.cpp
+)
+if(APPLE)
+  list(APPEND ABEX_NET_SOURCES net/poller_kqueue.cpp)
+elseif(UNIX)
+  list(APPEND ABEX_NET_SOURCES net/poller_epoll.cpp)
+endif()
+
+add_library(abex_net STATIC ${ABEX_NET_SOURCES})
+target_include_directories(abex_net PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_net PUBLIC
+  OpenSSL::SSL
+  OpenSSL::Crypto
+  Threads::Threads
+  abex_warnings
+)
+if(RT_LIB)
+  target_link_libraries(abex_net PUBLIC ${RT_LIB})
+endif()
+
 # Unit & property tests via GoogleTest + CTest
 enable_testing()
 
@@ -152,3 +179,12 @@ target_link_libraries(test_soupbintcp PRIVATE
   abex_warnings
 )
 add_test(NAME soupbintcp COMMAND test_soupbintcp)
+
+add_executable(test_net_tcp tests/test_net_tcp.cpp)
+target_include_directories(test_net_tcp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_net_tcp PRIVATE
+  abex_net
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME net_tcp COMMAND test_net_tcp)
