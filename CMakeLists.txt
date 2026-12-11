@@ -65,10 +65,21 @@ abex_add_role_binary(abex_oe_deribit ABEX_ROLE_OE_DERIBIT
   order_entry/deribit/deribit_app.cpp
 )
 
-abex_add_role_binary(abex_logd ABEX_ROLE_LOGD
+# Independent SHM Log & WAL persistence library (sole component linking spdlog)
+add_library(abex_logd_lib STATIC
+  logd/local_file_sink.cpp
+  logd/remote_wal_sink.cpp
   logd/logd_app.cpp
 )
-target_link_libraries(abex_logd PRIVATE spdlog::spdlog)
+target_include_directories(abex_logd_lib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_logd_lib PUBLIC
+  abex_common
+  spdlog::spdlog
+  abex_warnings
+)
+
+abex_add_role_binary(abex_logd ABEX_ROLE_LOGD)
+target_link_libraries(abex_logd PRIVATE abex_logd_lib)
 
 # Unified common library (no spdlog dependency)
 add_library(abex_common STATIC
@@ -253,3 +264,16 @@ target_link_libraries(test_net_tcp PRIVATE
   abex_warnings
 )
 add_test(NAME net_tcp COMMAND test_net_tcp)
+
+add_executable(test_logd tests/test_logd.cpp)
+target_include_directories(test_logd PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_logd PRIVATE
+  abex_logd_lib
+  gtest::gtest_main
+  Threads::Threads
+  abex_warnings
+)
+if(RT_LIB)
+  target_link_libraries(test_logd PRIVATE ${RT_LIB})
+endif()
+add_test(NAME logd COMMAND test_logd)
