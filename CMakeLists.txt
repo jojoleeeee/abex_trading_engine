@@ -113,6 +113,16 @@ target_link_libraries(abex_gw_oms_sm PUBLIC
   abex_warnings
 )
 
+# Gateway pre-trade risk engine
+add_library(abex_gw_risk STATIC
+  gateway/risk/risk_engine.cpp
+)
+target_include_directories(abex_gw_risk PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_gw_risk PUBLIC
+  abex_common
+  abex_warnings
+)
+
 # Pure C++23 reactor networking layer (poller, reactor, TLS, TCP server/client)
 set(ABEX_NET_SOURCES
   net/reactor.cpp
@@ -277,3 +287,15 @@ if(RT_LIB)
   target_link_libraries(test_logd PRIVATE ${RT_LIB})
 endif()
 add_test(NAME logd COMMAND test_logd)
+
+add_executable(test_risk tests/test_risk.cpp)
+target_include_directories(test_risk PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_definitions(test_risk PRIVATE
+  ABEX_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)
+target_link_libraries(test_risk PRIVATE
+  abex_gw_risk
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME risk COMMAND test_risk)
