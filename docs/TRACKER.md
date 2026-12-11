@@ -71,7 +71,7 @@
 | ID | Module / Scope | Branch | 1. Doc | 2. Tests | 3. Impl | Merged | Status |
 |---|---|---|---|---|---|---|---|
 | `M4.1` | `net/{poller, poller_epoll, poller_kqueue, reactor, net_runtime, tls, url, tcp_server, tcp_client}` + `tests/test_net_tcp.cpp` | `feat/net-core` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
-| `M4.2` | `net/{http_server, http_client, ws_peer, ws_assembler, ws_client, ws_server}` (`llhttp` GET + POST JSON body, `wslay` no-drop bounded backpressure) + `tests/test_net_http_ws.cpp` | `feat/net-http-ws` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
+| `M4.2` | `net/{http_server, http_client, ws_peer, ws_assembler, ws_client, ws_server}` (`llhttp` GET + POST JSON body, `wslay` no-drop bounded backpressure) + `tests/test_net_http_ws.cpp` | `feat/net-http-ws` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
 
 ---
 
@@ -122,4 +122,4 @@ Before the Leader merges any subagent branch into `main`:
 - **2026-12-11 (`M0.2`)**: Vendored offline `glaze`, `spdlog`, `wslay`, `llhttp`, and `googletest` (`v1.15.2`); configured C++23 `CMakeLists.txt` and unified `core/abex_main.cpp` role binaries (`abex_gw`, `abex_oe_binance`, `abex_oe_deribit`, `abex_logd`); verified zero-warning build and `ctest` (`test_smoke` 3/3 passed via `/opt/homebrew/bin/ctest`). Ready to launch `M1.1`–`M1.5`.
 - **2026-12-11 (`M1.1`–`M1.4`)**: Completed and merged `feat/common-buffers` (18 tests), `feat/common-containers` (17 tests), `feat/common-models-decimal` (20 tests), and `feat/common-crypto-protocol` (18 tests) into `main`. Full `ctest` 6/6 suites (76 GoogleTest cases) passed with zero warnings and zero CJK/external leaks. Launching `M1.5`, `M3.1`, and `M4.1` in parallel.
 - **2026-12-11 (`M1.5`, `M3.1`, `M4.1`)**: Completed and merged `feat/common-config-logging` (16 tests), `feat/gw-state-machine` (24 tests incl. 14,000-trial property fuzzer), and `feat/net-core` (10 tests) into `main`. All 11/11 test executables (126 GoogleTest cases) pass with zero warnings and zero CJK/external leaks (`test_net_tcp` loopback socket tests verified outside seatbelt sandbox). Launching Wave 3 (`M2.1`, `M3.2`, `M3.3`, `M4.2`) in parallel.
-- **2026-12-11 (`M2.1`, `M3.2`, `M3.3`)**: Completed and merged `feat/logd` (11 tests), `feat/gw-risk` (9 tests), and `feat/gw-wal` (13 tests) into `main`. All 14/14 test executables (159 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. Launching Wave 4 (`M3.4`, `M5.1`) in parallel while `M4.2` (`feat/net-http-ws`) finishes.
+- **2026-12-11 (`M2.1`, `M3.2`, `M3.3`, `M4.2`)**: Completed and merged `feat/logd` (11 tests), `feat/gw-risk` (9 tests), `feat/gw-wal` (13 tests), and `feat/net-http-ws` (9 tests) into `main`. All 15/15 test executables (168 GoogleTest cases) pass with zero warnings and zero CJK/external leaks (`test_net_tcp` and `test_net_http_ws` verified outside seatbelt sandbox). Wave 4 (`M3.4`, `M5.1`) running in parallel.
