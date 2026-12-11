@@ -1,0 +1,25 @@
+{
+  "http_bind_addr": "127.0.0.1",
+  "http_port": 8080,
+  "ws_port": 8081,
+  "wal_mode": "SHM_ASYNC",
+  "wal_path": "data/gateway_wal.jsonl",
+  "ack_timeout_ms": 5000,
+  "risk_config_path": "config/risk_limits.json",
+  "binance_oes": [
+    {
+      "instance_id": "oe-binance-primary",
+      "host": "127.0.0.1",
+      "port": 9101,
+      "role": "PRIMARY"
+    }
+  ],
+  "deribit_oes": [
+    {
+      "instance_id": "oe-deribit-primary",
+      "host": "127.0.0.1",
+      "port": 9102,
+      "role": "PRIMARY"
+    }
+  ]
+}
