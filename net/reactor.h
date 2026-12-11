@@ -79,10 +79,20 @@ class Reactor {
   /// Can be re-entered after a previous `stop()` + `run()` exit.
   void run();
 
+  /// Executes at most one event-loop iteration (draining posted/deferred tasks,
+  /// expired timers, and polling for up to `max_wait_ms` milliseconds).
+  ///
+  /// Re-entrancy & Deadlock Prevention:
+  /// - Safe to call both when `run()` is not active (e.g., single-threaded setup
+  ///   or tests) AND re-entrantly from inside `run()` on the reactor thread.
+  /// - Returns `false` if `poller_.poll()` returns an unrecoverable error (< 0).
+  bool poll_once(int max_wait_ms = 10);
+
   /// Thread-safe request to exit `run()`. Wakes the poller immediately.
   void stop() noexcept;
 
-  /// Returns `true` iff called from the thread currently executing `run()`.
+  /// Returns `true` iff called from the thread currently executing `run()` or
+  /// `poll_once()`.
   [[nodiscard]] bool is_in_reactor_thread() const noexcept;
 
   /// Returns `true` while `run()` is active.
@@ -96,8 +106,9 @@ class Reactor {
 
   void drain_posted();
   void drain_deferred();
-  [[nodiscard]] int compute_timeout_ms() const;
+  [[nodiscard]] int compute_timeout_ms(int max_wait_ms = -1) const;
   void dispatch_io(const PollReadyEvent& ev);
+  bool step_once(std::vector<PollReadyEvent>& ready_buf, int max_wait_ms);
 
   Poller poller_;
   abex::TimerQueue timers_;
@@ -105,14 +116,17 @@ class Reactor {
 
   std::vector<abex::InplaceTask> deferred_tasks_;
   std::vector<abex::InplaceTask> deferred_scratch_;
+  int deferred_drain_depth_{0};
 
   std::mutex post_mutex_;
   std::vector<abex::InplaceTask> posted_tasks_;
   std::vector<abex::InplaceTask> posted_scratch_;
+  int posted_drain_depth_{0};
 
   std::vector<PollReadyEvent> ready_events_;
 
   std::atomic<bool> running_{false};
+  std::atomic<int> poll_once_depth_{0};
   std::atomic<bool> stop_requested_{false};
   std::atomic<std::thread::id> reactor_thread_id_{};
 };
