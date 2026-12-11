@@ -81,6 +81,16 @@ target_link_libraries(abex_common_models PUBLIC
   abex_warnings
 )
 
+# Gateway OMS deterministic order state machine
+add_library(abex_gw_oms_sm STATIC
+  gateway/oms/state_machine.cpp
+)
+target_include_directories(abex_gw_oms_sm PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_gw_oms_sm PUBLIC
+  abex_common_models
+  abex_warnings
+)
+
 # Unit & property tests via GoogleTest + CTest
 enable_testing()
 
@@ -152,3 +162,21 @@ target_link_libraries(test_soupbintcp PRIVATE
   abex_warnings
 )
 add_test(NAME soupbintcp COMMAND test_soupbintcp)
+
+add_executable(test_state_machine tests/test_state_machine.cpp)
+target_include_directories(test_state_machine PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_state_machine PRIVATE
+  abex_gw_oms_sm
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME state_machine COMMAND test_state_machine)
+
+add_executable(test_state_machine_prop tests/test_state_machine_prop.cpp)
+target_include_directories(test_state_machine_prop PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_state_machine_prop PRIVATE
+  abex_gw_oms_sm
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME state_machine_prop COMMAND test_state_machine_prop)
