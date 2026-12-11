@@ -85,3 +85,28 @@ target_link_libraries(test_smoke PRIVATE
   abex_warnings
 )
 add_test(NAME smoke COMMAND test_smoke)
+
+add_executable(test_crypto_auth
+  tests/test_crypto_auth.cpp
+  common/crypto/ed25519.cpp
+)
+target_include_directories(test_crypto_auth PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_crypto_auth PRIVATE
+  gtest::gtest_main
+  OpenSSL::Crypto
+  abex_warnings
+)
+add_test(NAME crypto_auth COMMAND test_crypto_auth)
+
+add_executable(test_soupbintcp
+  tests/test_soupbintcp.cpp
+  common/protocol/soupbintcp.cpp
+  common/protocol/codec_registry.cpp
+)
+target_include_directories(test_soupbintcp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_soupbintcp PRIVATE
+  gtest::gtest_main
+  glaze::glaze
+  abex_warnings
+)
+add_test(NAME soupbintcp COMMAND test_soupbintcp)
