@@ -133,6 +133,20 @@ target_link_libraries(abex_gw_wal PUBLIC
   abex_warnings
 )
 
+# Gateway OMS OrderManager & Startup/Reconnect Reconciler
+add_library(abex_gw_oms STATIC
+  gateway/oms/order_manager.cpp
+  gateway/reconciler/reconciler.cpp
+)
+target_include_directories(abex_gw_oms PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_gw_oms PUBLIC
+  abex_gw_oms_sm
+  abex_gw_risk
+  abex_gw_wal
+  abex_common
+  abex_warnings
+)
+
 # Pure C++23 reactor networking layer (poller, reactor, TLS, TCP/HTTP/WS)
 set(ABEX_NET_SOURCES
   net/reactor.cpp
@@ -365,3 +379,21 @@ target_link_libraries(test_oe_server PRIVATE
   abex_warnings
 )
 add_test(NAME oe_server COMMAND test_oe_server)
+
+add_executable(test_oms_integration tests/test_oms_integration.cpp)
+target_include_directories(test_oms_integration PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_oms_integration PRIVATE
+  abex_gw_oms
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME oms_integration COMMAND test_oms_integration)
+
+add_executable(test_reconciler tests/test_reconciler.cpp)
+target_include_directories(test_reconciler PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_reconciler PRIVATE
+  abex_gw_oms
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME reconciler COMMAND test_reconciler)
