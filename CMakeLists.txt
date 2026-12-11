@@ -61,10 +61,6 @@ abex_add_role_binary(abex_oe_binance ABEX_ROLE_OE_BINANCE
   order_entry/binance/binance_app.cpp
 )
 
-abex_add_role_binary(abex_oe_deribit ABEX_ROLE_OE_DERIBIT
-  order_entry/deribit/deribit_app.cpp
-)
-
 # Independent SHM Log & WAL persistence library (sole component linking spdlog)
 add_library(abex_logd_lib STATIC
   logd/local_file_sink.cpp
@@ -193,6 +189,22 @@ target_link_libraries(abex_oe_common PUBLIC
   abex_common
   abex_warnings
 )
+
+# Deribit Testnet Order Entry adapter & daemon library
+add_library(abex_oe_deribit_lib STATIC
+  order_entry/deribit/deribit_oe.cpp
+  order_entry/deribit/deribit_app.cpp
+)
+target_include_directories(abex_oe_deribit_lib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_oe_deribit_lib PUBLIC
+  abex_oe_common
+  abex_net
+  abex_common
+  abex_warnings
+)
+
+abex_add_role_binary(abex_oe_deribit ABEX_ROLE_OE_DERIBIT)
+target_link_libraries(abex_oe_deribit PRIVATE abex_oe_deribit_lib)
 
 # Unit & property tests via GoogleTest + CTest
 enable_testing()
@@ -397,3 +409,13 @@ target_link_libraries(test_reconciler PRIVATE
   abex_warnings
 )
 add_test(NAME reconciler COMMAND test_reconciler)
+
+add_executable(test_oe_deribit tests/test_oe_deribit.cpp)
+target_include_directories(test_oe_deribit PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_oe_deribit PRIVATE
+  abex_oe_deribit_lib
+  abex_gw_oms_sm
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME oe_deribit COMMAND test_oe_deribit)
