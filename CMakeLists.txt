@@ -53,9 +53,7 @@ function(abex_add_role_binary target_name role_macro)
   endif()
 endfunction()
 
-abex_add_role_binary(abex_gw ABEX_ROLE_GATEWAY
-  gateway/gateway_app.cpp
-)
+abex_add_role_binary(abex_gw ABEX_ROLE_GATEWAY)
 
 abex_add_role_binary(abex_oe_binance ABEX_ROLE_OE_BINANCE
   order_entry/binance/binance_app.cpp
@@ -193,6 +191,23 @@ target_link_libraries(abex_oe_common PUBLIC
   abex_common
   abex_warnings
 )
+
+# Gateway SoupBinTCP OE router, REST/WS APIs, and application wiring
+add_library(abex_gw_app_lib STATIC
+  gateway/router/oe_router.cpp
+  gateway/api/rest_api.cpp
+  gateway/api/ws_api.cpp
+  gateway/gateway_app.cpp
+)
+target_include_directories(abex_gw_app_lib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_gw_app_lib PUBLIC
+  abex_gw_oms
+  abex_oe_common
+  abex_net
+  abex_common
+  abex_warnings
+)
+target_link_libraries(abex_gw PRIVATE abex_gw_app_lib)
 
 # Unit & property tests via GoogleTest + CTest
 enable_testing()
@@ -397,3 +412,12 @@ target_link_libraries(test_reconciler PRIVATE
   abex_warnings
 )
 add_test(NAME reconciler COMMAND test_reconciler)
+
+add_executable(test_gw_api tests/test_gw_api.cpp)
+target_include_directories(test_gw_api PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_gw_api PRIVATE
+  abex_gw_app_lib
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME gw_api COMMAND test_gw_api)
