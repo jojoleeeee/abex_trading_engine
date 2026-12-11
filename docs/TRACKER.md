@@ -62,7 +62,7 @@
 | `M3.1` | `gateway/oms/state_machine.{h,cpp}` (multi-leg `cancelReplace`, monotonic reducer, `seen_event_keys`) + `tests/test_state_machine.cpp` + `tests/test_state_machine_prop.cpp` | `feat/gw-state-machine` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
 | `M3.2` | `gateway/risk/risk_engine.{h,cpp}` (size, notional, worst-case position, Hot-Reload rollback) + `tests/test_risk.cpp` | `feat/gw-risk` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
 | `M3.3` | `gateway/persistence/wal.{h,cpp}` (`SHM_ASYNC` & `SYNC_FSYNC`, torn-line crash recovery) + `tests/test_wal.cpp` | `feat/gw-wal` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
-| `M3.4` | `gateway/oms/order_manager.{h,cpp}`, `gateway/reconciler/reconciler.{h,cpp}` + in-process `MockOrderEntry` tests (`tests/test_reconciler.cpp`, `tests/test_oms_integration.cpp`) | `feat/gw-oms-reconciler` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
+| `M3.4` | `gateway/oms/order_manager.{h,cpp}`, `gateway/reconciler/reconciler.{h,cpp}` + in-process `MockOrderEntry` tests (`tests/test_reconciler.cpp`, `tests/test_oms_integration.cpp`) | `feat/gw-oms-reconciler` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
 
 ---
 
@@ -89,7 +89,7 @@
 
 | ID | Module / Scope | Branch | 1. Doc | 2. Tests | 3. Impl | Merged | Status |
 |---|---|---|---|---|---|---|---|
-| `M6.1` | `gateway/router/oe_router.{h,cpp}`, `gateway/api/{rest_api, ws_api}.{h,cpp}`, `gateway/gateway_app.{h,cpp}` (`abex_gw`) + `tests/test_gw_api.cpp` | `feat/gw-api-router` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `TODO` |
+| `M6.1` | `gateway/router/oe_router.{h,cpp}`, `gateway/api/{rest_api, ws_api}.{h,cpp}`, `gateway/gateway_app.{h,cpp}` (`abex_gw`) + `tests/test_gw_api.cpp` | `feat/gw-api-router` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
 | `M6.2` | `scripts/{decode_qr.py, run_all.sh, examples.sh, demo_testnet.py}`, live Deribit Testnet & Binance Spot Demo end-to-end verification, final English `README.md` | `feat/testnet-docs` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `TODO` |
 
 ---
@@ -124,3 +124,4 @@ Before the Leader merges any subagent branch into `main`:
 - **2026-12-11 (`M1.5`, `M3.1`, `M4.1`)**: Completed and merged `feat/common-config-logging` (16 tests), `feat/gw-state-machine` (24 tests incl. 14,000-trial property fuzzer), and `feat/net-core` (10 tests) into `main`. All 11/11 test executables (126 GoogleTest cases) pass with zero warnings and zero CJK/external leaks (`test_net_tcp` loopback socket tests verified outside seatbelt sandbox). Launching Wave 3 (`M2.1`, `M3.2`, `M3.3`, `M4.2`) in parallel.
 - **2026-12-11 (`M2.1`, `M3.2`, `M3.3`, `M4.2`)**: Completed and merged `feat/logd` (11 tests), `feat/gw-risk` (9 tests), `feat/gw-wal` (13 tests), and `feat/net-http-ws` (9 tests) into `main`. All 15/15 test executables (168 GoogleTest cases) pass with zero warnings and zero CJK/external leaks (`test_net_tcp` and `test_net_http_ws` verified outside seatbelt sandbox). Wave 4 (`M3.4`, `M5.1`) running in parallel.
 - **2026-12-11 (`M5.1`)**: Completed and merged `feat/oe-common` (`rate_limiter` 11 tests + `oe_server` 10 tests) into `main`. All 17/17 test executables (189 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. Launching `M5.2` (`feat/oe-deribit`) while `M3.4` completes.
+- **2026-12-11 (`M3.4`)**: Completed and merged `feat/gw-oms-reconciler` (`oms_integration` 11 tests + `reconciler` 4 tests) into `main`. All 19/19 test executables (204 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. Launching `M6.1` (`feat/gw-api-router`) in parallel with `M5.2`.
