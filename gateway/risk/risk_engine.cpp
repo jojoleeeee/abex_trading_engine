@@ -438,6 +438,38 @@ void RiskEngine::seed_position(Venue venue,
   exp_it->second.net_filled_qty = net_filled_qty;
 }
 
+void RiskEngine::seed_exposure(Venue venue,
+                               std::string_view symbol,
+                               Decimal net_filled_qty,
+                               Decimal open_buy_qty,
+                               Decimal open_sell_qty) {
+  auto [exp_it, inserted] =
+      exposures_.try_emplace(InstrumentKeyView{venue, symbol});
+  (void)inserted;
+  exp_it->second.net_filled_qty = net_filled_qty;
+  exp_it->second.open_buy_qty =
+      open_buy_qty.is_negative() ? Decimal::zero() : open_buy_qty;
+  exp_it->second.open_sell_qty =
+      open_sell_qty.is_negative() ? Decimal::zero() : open_sell_qty;
+}
+
+void RiskEngine::restore_open(Venue venue,
+                              std::string_view symbol,
+                              Side side,
+                              Decimal restored_open_qty) {
+  if (!restored_open_qty.is_positive()) {
+    return;
+  }
+  auto [exp_it, inserted] =
+      exposures_.try_emplace(InstrumentKeyView{venue, symbol});
+  (void)inserted;
+  if (side == Side::BUY) {
+    exp_it->second.open_buy_qty += restored_open_qty;
+  } else {
+    exp_it->second.open_sell_qty += restored_open_qty;
+  }
+}
+
 InstrumentExposure RiskEngine::exposure(Venue venue,
                                         std::string_view symbol) const {
   const auto it = exposures_.find(InstrumentKeyView{venue, symbol});

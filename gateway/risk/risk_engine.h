@@ -270,6 +270,20 @@ class RiskEngine {
   void seed_position(Venue venue, std::string_view symbol,
                      Decimal net_filled_qty);
 
+  /// Atomically sets `net_filled_qty`, `open_buy_qty`, and `open_sell_qty` for
+  /// `(venue, symbol)` during WAL replay reconstruction. Negative `open_*_qty`
+  /// inputs are clamped to zero.
+  void seed_exposure(Venue venue, std::string_view symbol,
+                     Decimal net_filled_qty, Decimal open_buy_qty,
+                     Decimal open_sell_qty);
+
+  /// Adds `restored_open_qty` (> 0) to `open_buy_qty` or `open_sell_qty`
+  /// without re-checking limits. Used as the symmetric counterpart to
+  /// `on_release` when rolling back a pre-applied quantity decrease on modify
+  /// rejection/race or when reserving an adopted orphan order.
+  void restore_open(Venue venue, std::string_view symbol, Side side,
+                    Decimal restored_open_qty);
+
   /// Returns a value copy of the current exposure for `(venue, symbol)` (all
   /// zeros if unseen).
   [[nodiscard]] InstrumentExposure exposure(Venue venue,
