@@ -97,3 +97,11 @@ if(RT_LIB)
   target_link_libraries(test_buffers PRIVATE ${RT_LIB})
 endif()
 add_test(NAME buffers COMMAND test_buffers)
+
+add_executable(test_containers tests/test_containers.cpp)
+target_include_directories(test_containers PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_containers PRIVATE
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME containers COMMAND test_containers)
