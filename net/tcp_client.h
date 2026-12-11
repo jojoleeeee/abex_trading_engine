@@ -103,6 +103,11 @@ class TcpClient {
   [[nodiscard]] std::size_t pending_write_bytes() const noexcept {
     return pending_write_buf_.readable();
   }
+  /// Returns the active underlying `TcpConnection` when connected, or nullptr.
+  /// Must be accessed on the reactor thread.
+  [[nodiscard]] const std::shared_ptr<TcpConnection>& connection() const noexcept {
+    return conn_;
+  }
 
  private:
   void begin_connect();

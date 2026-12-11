@@ -102,7 +102,7 @@ target_link_libraries(abex_gw_oms_sm PUBLIC
   abex_warnings
 )
 
-# Pure C++23 reactor networking layer (poller, reactor, TLS, TCP server/client)
+# Pure C++23 reactor networking layer (poller, reactor, TLS, TCP/HTTP/WS)
 set(ABEX_NET_SOURCES
   net/reactor.cpp
   net/net_runtime.cpp
@@ -110,6 +110,11 @@ set(ABEX_NET_SOURCES
   net/tcp_connection.cpp
   net/tcp_server.cpp
   net/tcp_client.cpp
+  net/http_server.cpp
+  net/http_client.cpp
+  net/ws_peer.cpp
+  net/ws_client.cpp
+  net/ws_server.cpp
 )
 if(APPLE)
   list(APPEND ABEX_NET_SOURCES net/poller_kqueue.cpp)
@@ -120,6 +125,9 @@ endif()
 add_library(abex_net STATIC ${ABEX_NET_SOURCES})
 target_include_directories(abex_net PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(abex_net PUBLIC
+  abex_wslay
+  abex_llhttp
+  abex_common
   OpenSSL::SSL
   OpenSSL::Crypto
   Threads::Threads
@@ -253,3 +261,12 @@ target_link_libraries(test_net_tcp PRIVATE
   abex_warnings
 )
 add_test(NAME net_tcp COMMAND test_net_tcp)
+
+add_executable(test_net_http_ws tests/test_net_http_ws.cpp)
+target_include_directories(test_net_http_ws PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_net_http_ws PRIVATE
+  abex_net
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME net_http_ws COMMAND test_net_http_ws)
