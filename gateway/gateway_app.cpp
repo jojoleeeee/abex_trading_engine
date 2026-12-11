@@ -302,6 +302,8 @@ bool GatewayApp::start_with_config(abex::config::GatewayConfig gw_cfg,
       (void)oms_->on_trade_event(t);
     }
   });
+  deferred_reconcile_posted_[0] = false;
+  deferred_reconcile_posted_[1] = false;
 
   // 5. Start Core runtime & OE connections
   core_runtime_.start();
@@ -330,29 +332,35 @@ bool GatewayApp::start_with_config(abex::config::GatewayConfig gw_cfg,
         std::chrono::milliseconds(
             std::max<std::int64_t>(0, opts.reconcile_connect_wait_ms));
     while (std::chrono::steady_clock::now() < deadline) {
-      bool all_conn = true;
+      bool all_ready = true;
       for (const abex::Venue v : configured_venues) {
-        if (!router_->is_venue_connected(v)) {
-          all_conn = false;
+        if (!router_->is_venue_ready(v)) {
+          all_ready = false;
           break;
         }
       }
-      if (all_conn) {
+      if (all_ready) {
         break;
       }
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
 
     for (const abex::Venue v : configured_venues) {
-      if (!router_->is_venue_connected(v)) {
+      if (!router_->is_venue_ready(v)) {
         reconcile_stats_.warnings.push_back(
             "Venue " + std::string(abex::to_string(v)) +
-            " OE not connected during startup reconcile window");
+            " OE not ready during startup reconcile window; deferred until "
+            "ready");
         continue;
       }
       std::promise<std::pair<bool, std::string>> rec_p;
       auto rec_f = rec_p.get_future();
       core_runtime_.reactor().post([this, v, &rec_p]() {
+        if (reconciler_->is_venue_reconciled(v) ||
+            reconciler_->is_reconciling(v)) {
+          rec_p.set_value({true, {}});
+          return;
+        }
         abex::reconciler::ReconcileStats vstats;
         std::string rec_err;
         reconciler_->begin_reconcile(v);
@@ -362,11 +370,70 @@ bool GatewayApp::start_with_config(abex::config::GatewayConfig gw_cfg,
       });
       const auto [ok, rec_err] = rec_f.get();
       if (!ok) {
+        audit_log(abex::logging::LogLevel::WARN,
+                  "Reconcile warning for " +
+                      std::string(abex::to_string(v)) + ": " + rec_err);
         reconcile_stats_.warnings.push_back(
             "Reconcile warning for " + std::string(abex::to_string(v)) + ": " +
             rec_err);
       }
     }
+
+    // Install deferred health-triggered reconciliation after Step 6 so startup
+    // reconciliation cannot double-count or race with `reconcile_stats_`.
+    std::promise<void> hook_p;
+    auto hook_f = hook_p.get_future();
+    std::shared_ptr<bool> alive = alive_token_;
+    core_runtime_.reactor().post([this, alive, &configured_venues, &hook_p]() {
+      auto schedule_deferred = [this, alive](abex::Venue venue) {
+        const std::size_t idx = (venue == abex::Venue::BINANCE) ? 0u : 1u;
+        if (!*alive || !reconciler_ || !router_ ||
+            !router_->is_venue_ready(venue) ||
+            reconciler_->is_venue_reconciled(venue) ||
+            reconciler_->is_reconciling(venue) ||
+            deferred_reconcile_posted_[idx]) {
+          return;
+        }
+        deferred_reconcile_posted_[idx] = true;
+        core_runtime_.reactor().post([this, alive, venue, idx]() {
+          deferred_reconcile_posted_[idx] = false;
+          if (!*alive || !reconciler_ || !router_ ||
+              !router_->is_venue_ready(venue) ||
+              reconciler_->is_venue_reconciled(venue) ||
+              reconciler_->is_reconciling(venue)) {
+            return;
+          }
+          abex::reconciler::ReconcileStats vstats;
+          std::string rec_err;
+          reconciler_->begin_reconcile(venue);
+          if (reconciler_->reconcile_venue(venue, &vstats, &rec_err)) {
+            audit_log(abex::logging::LogLevel::INFO,
+                      "Reconciled venue " +
+                          std::string(abex::to_string(venue)) + " on ready");
+          } else {
+            audit_log(abex::logging::LogLevel::WARN,
+                      "Deferred reconcile warning for " +
+                          std::string(abex::to_string(venue)) + ": " +
+                          rec_err);
+          }
+        });
+      };
+
+      router_->set_on_health(
+          [schedule_deferred](const abex::VenueHealthSnapshot& snap) {
+            if (snap.ready) {
+              schedule_deferred(snap.venue);
+            }
+          });
+      for (const abex::Venue v : configured_venues) {
+        if (router_->is_venue_ready(v) &&
+            !reconciler_->is_venue_reconciled(v)) {
+          schedule_deferred(v);
+        }
+      }
+      hook_p.set_value();
+    });
+    hook_f.wait();
   }
 
   // 7. Create & start WsApi and RestApi on Control runtime

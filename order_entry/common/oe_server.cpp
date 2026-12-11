@@ -3,6 +3,8 @@
 #include <glaze/glaze.hpp>
 
 #include <algorithm>
+#include <chrono>
+#include <future>
 #include <utility>
 
 namespace abex::oe {
@@ -330,7 +332,7 @@ OeServer::OeServer(abex::net::Reactor& reactor,
   });
 }
 
-OeServer::~OeServer() { stop(); }
+OeServer::~OeServer() { stop_impl(true); }
 
 std::int64_t OeServer::now_ms() const { return clock_(); }
 
@@ -346,8 +348,38 @@ bool OeServer::start(std::string* err) {
   return true;
 }
 
-void OeServer::stop() {
+void OeServer::stop() { stop_impl(false); }
+
+void OeServer::stop_impl(bool destroying) {
+  if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
+    std::weak_ptr<bool> weak_alive = alive_token_;
+    auto done = std::make_shared<std::promise<void>>();
+    auto fut = done->get_future();
+    reactor_.post([this, weak_alive, destroying, done]() {
+      if (auto guard = weak_alive.lock()) {
+        stop_on_reactor(destroying);
+      }
+      done->set_value();
+    });
+    while (fut.wait_for(std::chrono::milliseconds(5)) !=
+           std::future_status::ready) {
+      if (!reactor_.is_running()) {
+        break;
+      }
+    }
+    if (fut.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+      stop_on_reactor(destroying);
+    }
+    return;
+  }
+  stop_on_reactor(destroying);
+}
+
+void OeServer::stop_on_reactor(bool destroying) {
   if (!running_ && sessions_.empty() && hb_timer_id_ == 0) {
+    if (destroying) {
+      alive_token_.reset();
+    }
     return;
   }
   running_ = false;
@@ -375,6 +407,9 @@ void OeServer::stop() {
     conn->close();
   }
   tcp_server_.stop();
+  if (destroying) {
+    alive_token_.reset();
+  }
 }
 
 void OeServer::on_accept(const std::shared_ptr<abex::net::TcpConnection>& conn) {

@@ -119,6 +119,7 @@ class HttpClient {
   };
 
   void enqueue_on_reactor(HttpClientRequest req, HttpResponseCallback cb);
+  void teardown_on_reactor();
   void pump_next();
   void send_active_request();
   void finish_active(HttpClientResponse resp, bool reset_conn);

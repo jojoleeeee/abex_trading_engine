@@ -360,7 +360,9 @@ TEST(ShmLogTest, ChildProcessSigkillSurvivesAndConsumerDrainsAll) {
       }
     }
     const char ready = '1';
-    (void)::write(pipe_fds[1], &ready, 1);
+    if (::write(pipe_fds[1], &ready, 1) != 1) {
+      ::_exit(4);
+    }
     ::close(pipe_fds[1]);
     // Wait to be killed with SIGKILL without calling close()
     for (;;) {

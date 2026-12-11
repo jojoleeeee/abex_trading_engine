@@ -1,5 +1,7 @@
 #include "net/ws_client.h"
 
+#include <chrono>
+#include <future>
 #include <utility>
 
 #include "net/url.h"
@@ -42,18 +44,18 @@ WsClient::WsClient(Reactor& reactor, WsClientConfig config)
   tcp_client_ = std::make_unique<TcpClient>(reactor_, std::move(tcp_cfg));
   std::weak_ptr<bool> weak_alive = alive_token_;
   tcp_client_->set_on_connected([this, weak_alive]() {
-    if (!weak_alive.expired()) {
+    if (auto guard = weak_alive.lock()) {
       on_tcp_connected();
     }
   });
   tcp_client_->set_on_data([this, weak_alive](abex::ByteBuffer& buf) {
-    if (!weak_alive.expired()) {
+    if (auto guard = weak_alive.lock()) {
       on_handshake_data(buf);
     }
   });
   tcp_client_->set_on_disconnected(
       [this, weak_alive](int err_no, std::string_view reason) {
-        if (!weak_alive.expired()) {
+        if (auto guard = weak_alive.lock()) {
           on_tcp_disconnected(err_no, reason);
         }
       });
@@ -62,14 +64,42 @@ WsClient::WsClient(Reactor& reactor, WsClientConfig config)
 }
 
 WsClient::~WsClient() {
+  if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
+    std::weak_ptr<bool> weak_alive = alive_token_;
+    auto done = std::make_shared<std::promise<void>>();
+    auto fut = done->get_future();
+    reactor_.post([this, weak_alive, done]() {
+      if (auto guard = weak_alive.lock()) {
+        teardown_on_reactor();
+      }
+      done->set_value();
+    });
+    while (fut.wait_for(std::chrono::milliseconds(5)) !=
+           std::future_status::ready) {
+      if (!reactor_.is_running()) {
+        break;
+      }
+    }
+    if (fut.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+      teardown_on_reactor();
+    }
+    return;
+  }
+  teardown_on_reactor();
+}
+
+void WsClient::teardown_on_reactor() {
   alive_token_.reset();
+  manual_close_ = true;
   if (peer_) {
     peer_->abort();
     peer_.reset();
   }
   if (tcp_client_) {
     tcp_client_->disconnect();
+    tcp_client_.reset();
   }
+  state_.store(State::kDisconnected, std::memory_order_release);
 }
 
 void WsClient::init_handshake_parser() {
@@ -91,7 +121,7 @@ void WsClient::connect() {
   if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post([this, weak_alive]() {
-      if (!weak_alive.expired()) {
+      if (auto guard = weak_alive.lock()) {
         connect();
       }
     });
@@ -110,7 +140,7 @@ void WsClient::disconnect() {
   if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post([this, weak_alive]() {
-      if (!weak_alive.expired()) {
+      if (auto guard = weak_alive.lock()) {
         disconnect();
       }
     });
@@ -132,7 +162,7 @@ void WsClient::close(std::uint16_t code, std::string reason) {
   if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post([this, weak_alive, code, reason = std::move(reason)]() mutable {
-      if (!weak_alive.expired()) {
+      if (auto guard = weak_alive.lock()) {
         close(code, std::move(reason));
       }
     });
@@ -155,7 +185,7 @@ bool WsClient::send_text(std::string payload) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post(
         [this, weak_alive, payload = std::move(payload)]() mutable {
-          if (!weak_alive.expired()) {
+          if (auto guard = weak_alive.lock()) {
             send_text(std::move(payload));
           }
         });
@@ -175,7 +205,7 @@ bool WsClient::send_binary(std::vector<std::byte> payload) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post(
         [this, weak_alive, payload = std::move(payload)]() mutable {
-          if (!weak_alive.expired()) {
+          if (auto guard = weak_alive.lock()) {
             send_binary(std::move(payload));
           }
         });
@@ -195,7 +225,7 @@ bool WsClient::send_ping(std::string payload) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post(
         [this, weak_alive, payload = std::move(payload)]() mutable {
-          if (!weak_alive.expired()) {
+          if (auto guard = weak_alive.lock()) {
             send_ping(std::move(payload));
           }
         });
@@ -313,18 +343,23 @@ void WsClient::on_handshake_data(abex::ByteBuffer& buf) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     peer_->set_on_message(
         [this, weak_alive](std::uint8_t opcode, std::string_view payload) {
-          if (!weak_alive.expired() && on_message_) {
-            on_message_(opcode, payload);
+          if (auto guard = weak_alive.lock()) {
+            if (on_message_) {
+              on_message_(opcode, payload);
+            }
           }
         });
     peer_->set_on_pong([this, weak_alive](std::string_view payload) {
-      if (!weak_alive.expired() && on_pong_) {
-        on_pong_(payload);
+      if (auto guard = weak_alive.lock()) {
+        if (on_pong_) {
+          on_pong_(payload);
+        }
       }
     });
     peer_->set_on_close(
         [this, weak_alive](std::uint16_t code, std::string_view reason) {
-          if (weak_alive.expired()) {
+          auto guard = weak_alive.lock();
+          if (!guard) {
             return;
           }
           peer_close_notified_ = true;

@@ -458,6 +458,7 @@ void OeRouter::handle_data_envelope(EndpointSession& ep,
   }
 
   if (env.msg_kind == abex::oe::msg_kind::kQueryOpenOrders ||
+      env.msg_kind == "open_orders_snapshot" ||
       env.msg_kind == "open_orders" || env.msg_kind == "open_orders_ack") {
     const auto it = pending_requests_.find(env.req_id);
     if (it == pending_requests_.end()) {
@@ -479,7 +480,11 @@ void OeRouter::handle_data_envelope(EndpointSession& ep,
       req.query_open_state->orders = std::move(list);
     } else {
       OpenOrdersPayload wrapped;
-      if (!glz::read_json(wrapped, env.payload_json)) {
+      constexpr glz::opts kOpenOrdersReadOpts{
+          .error_on_unknown_keys = false,
+          .error_on_missing_keys = false,
+      };
+      if (!glz::read<kOpenOrdersReadOpts>(wrapped, env.payload_json)) {
         req.query_open_state->ok = true;
         req.query_open_state->orders = std::move(wrapped.orders);
       } else {

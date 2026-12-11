@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
+#include <future>
 #include <utility>
 
 #include "net/url.h"
@@ -137,18 +139,18 @@ HttpClient::HttpClient(Reactor& reactor, HttpClientConfig config)
   tcp_client_ = std::make_unique<TcpClient>(reactor_, std::move(tcp_cfg));
   std::weak_ptr<bool> weak_alive = alive_token_;
   tcp_client_->set_on_connected([this, weak_alive]() {
-    if (!weak_alive.expired()) {
+    if (auto guard = weak_alive.lock()) {
       on_tcp_connected();
     }
   });
   tcp_client_->set_on_data([this, weak_alive](abex::ByteBuffer& buf) {
-    if (!weak_alive.expired()) {
+    if (auto guard = weak_alive.lock()) {
       on_tcp_data(buf);
     }
   });
   tcp_client_->set_on_disconnected(
       [this, weak_alive](int err_no, std::string_view reason) {
-        if (!weak_alive.expired()) {
+        if (auto guard = weak_alive.lock()) {
           on_tcp_disconnected(err_no, reason);
         }
       });
@@ -157,6 +159,31 @@ HttpClient::HttpClient(Reactor& reactor, HttpClientConfig config)
 }
 
 HttpClient::~HttpClient() {
+  if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
+    std::weak_ptr<bool> weak_alive = alive_token_;
+    auto done = std::make_shared<std::promise<void>>();
+    auto fut = done->get_future();
+    reactor_.post([this, weak_alive, done]() {
+      if (auto guard = weak_alive.lock()) {
+        teardown_on_reactor();
+      }
+      done->set_value();
+    });
+    while (fut.wait_for(std::chrono::milliseconds(5)) !=
+           std::future_status::ready) {
+      if (!reactor_.is_running()) {
+        break;
+      }
+    }
+    if (fut.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+      teardown_on_reactor();
+    }
+    return;
+  }
+  teardown_on_reactor();
+}
+
+void HttpClient::teardown_on_reactor() {
   alive_token_.reset();
   if (active_.has_value() && active_->timer_id != 0) {
     reactor_.cancel_timer(active_->timer_id);
@@ -170,6 +197,7 @@ HttpClient::~HttpClient() {
   active_.reset();
   if (tcp_client_) {
     tcp_client_->disconnect();
+    tcp_client_.reset();
   }
 }
 
@@ -214,7 +242,7 @@ void HttpClient::request(HttpClientRequest req, HttpResponseCallback cb) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post([this, weak_alive, req = std::move(req),
                    cb = std::move(cb)]() mutable {
-      if (!weak_alive.expired()) {
+      if (auto guard = weak_alive.lock()) {
         enqueue_on_reactor(std::move(req), std::move(cb));
       }
     });
@@ -260,7 +288,7 @@ void HttpClient::close() {
   if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post([this, weak_alive]() {
-      if (!weak_alive.expired()) {
+      if (auto guard = weak_alive.lock()) {
         close();
       }
     });
@@ -287,7 +315,7 @@ void HttpClient::enqueue_on_reactor(HttpClientRequest req,
     std::weak_ptr<bool> weak_alive = alive_token_;
     const std::uint64_t req_id = item.id;
     item.timer_id = reactor_.add_timer(timeout_ms, [this, weak_alive, req_id]() {
-      if (!weak_alive.expired()) {
+      if (auto guard = weak_alive.lock()) {
         on_request_timeout(req_id);
       }
     });

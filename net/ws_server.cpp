@@ -2,7 +2,9 @@
 
 #include <llhttp.h>
 
+#include <chrono>
 #include <cstdio>
+#include <future>
 #include <utility>
 
 namespace abex::net {
@@ -459,14 +461,38 @@ WsServer::WsServer(Reactor& reactor, WsServerConfig config)
   });
 }
 
-WsServer::~WsServer() {
-  alive_token_.reset();
-  stop();
-}
+WsServer::~WsServer() { stop_impl(true); }
 
 bool WsServer::start(std::string* err) { return tcp_server_.start(err); }
 
-void WsServer::stop() {
+void WsServer::stop() { stop_impl(false); }
+
+void WsServer::stop_impl(bool destroying) {
+  if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
+    std::weak_ptr<bool> weak_alive = alive_token_;
+    auto done = std::make_shared<std::promise<void>>();
+    auto fut = done->get_future();
+    reactor_.post([this, weak_alive, destroying, done]() {
+      if (auto guard = weak_alive.lock()) {
+        stop_on_reactor(destroying);
+      }
+      done->set_value();
+    });
+    while (fut.wait_for(std::chrono::milliseconds(5)) !=
+           std::future_status::ready) {
+      if (!reactor_.is_running()) {
+        break;
+      }
+    }
+    if (fut.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+      stop_on_reactor(destroying);
+    }
+    return;
+  }
+  stop_on_reactor(destroying);
+}
+
+void WsServer::stop_on_reactor(bool destroying) {
   std::vector<std::shared_ptr<HandshakeState>> hs;
   hs.reserve(handshakes_.size());
   for (auto& [fd, h] : handshakes_) {
@@ -492,13 +518,16 @@ void WsServer::stop() {
   }
 
   tcp_server_.stop();
+  if (destroying) {
+    alive_token_.reset();
+  }
 }
 
 bool WsServer::send_text(WsServerSession::SessionId id, std::string msg) {
   if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post([this, weak_alive, id, msg = std::move(msg)]() mutable {
-      if (!weak_alive.expired()) {
+      if (auto guard = weak_alive.lock()) {
         send_text(id, std::move(msg));
       }
     });
@@ -515,7 +544,7 @@ void WsServer::broadcast_text(std::string msg) {
   if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post([this, weak_alive, msg = std::move(msg)]() mutable {
-      if (!weak_alive.expired()) {
+      if (auto guard = weak_alive.lock()) {
         broadcast_text(std::move(msg));
       }
     });
@@ -538,10 +567,14 @@ void WsServer::on_accept(std::shared_ptr<TcpConnection> conn) {
     return;
   }
   if (handshakes_.size() + sessions_.size() >= config_.max_conns) {
-    conn->set_on_connected([this](const std::shared_ptr<TcpConnection>& c) {
-      send_http_error_and_close(reactor_, c, 503,
-                                "Service Unavailable: max_conns exceeded");
-    });
+    std::weak_ptr<bool> weak_alive = alive_token_;
+    conn->set_on_connected(
+        [this, weak_alive](const std::shared_ptr<TcpConnection>& c) {
+          if (auto guard = weak_alive.lock()) {
+            send_http_error_and_close(reactor_, c, 503,
+                                      "Service Unavailable: max_conns exceeded");
+          }
+        });
     return;
   }
 

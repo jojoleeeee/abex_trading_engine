@@ -324,6 +324,7 @@ void TcpConnection::close_internal(int err_no, std::string_view reason) {
   if (!open_) {
     return;
   }
+  const std::string reason_copy(reason);
   open_ = false;
   connected_ = false;
 
@@ -339,11 +340,11 @@ void TcpConnection::close_internal(int err_no, std::string_view reason) {
 
   if (owner_close_hook_) {
     auto hook = std::move(owner_close_hook_);
-    hook(self, err_no, reason);
+    hook(self, err_no, reason_copy);
   }
   if (on_close_) {
     auto cb = std::move(on_close_);
-    cb(self, err_no, reason);
+    cb(self, err_no, reason_copy);
   }
 }
 

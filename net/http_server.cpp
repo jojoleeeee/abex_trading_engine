@@ -5,7 +5,9 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <chrono>
 #include <cstring>
+#include <future>
 #include <utility>
 
 namespace abex::net {
@@ -463,10 +465,7 @@ HttpServer::HttpServer(Reactor& reactor, HttpServerConfig config)
   });
 }
 
-HttpServer::~HttpServer() {
-  alive_token_.reset();
-  stop();
-}
+HttpServer::~HttpServer() { stop_impl(true); }
 
 void HttpServer::route(std::string method, std::string path,
                        HttpRequestHandler handler) {
@@ -493,7 +492,34 @@ void HttpServer::set_fallback_handler(HttpRequestHandler handler) {
 
 bool HttpServer::start(std::string* err) { return tcp_server_.start(err); }
 
-void HttpServer::stop() {
+void HttpServer::stop() { stop_impl(false); }
+
+void HttpServer::stop_impl(bool destroying) {
+  if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
+    std::weak_ptr<bool> weak_alive = alive_token_;
+    auto done = std::make_shared<std::promise<void>>();
+    auto fut = done->get_future();
+    reactor_.post([this, weak_alive, destroying, done]() {
+      if (auto guard = weak_alive.lock()) {
+        stop_on_reactor(destroying);
+      }
+      done->set_value();
+    });
+    while (fut.wait_for(std::chrono::milliseconds(5)) !=
+           std::future_status::ready) {
+      if (!reactor_.is_running()) {
+        break;
+      }
+    }
+    if (fut.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+      stop_on_reactor(destroying);
+    }
+    return;
+  }
+  stop_on_reactor(destroying);
+}
+
+void HttpServer::stop_on_reactor(bool destroying) {
   std::vector<std::shared_ptr<Session>> to_close;
   to_close.reserve(sessions_.size());
   for (auto& [fd, sess] : sessions_) {
@@ -506,6 +532,9 @@ void HttpServer::stop() {
     }
   }
   tcp_server_.stop();
+  if (destroying) {
+    alive_token_.reset();
+  }
 }
 
 void HttpServer::on_accept(std::shared_ptr<TcpConnection> conn) {
@@ -513,25 +542,31 @@ void HttpServer::on_accept(std::shared_ptr<TcpConnection> conn) {
     return;
   }
   if (sessions_.size() >= config_.max_conns) {
-    ++rejected_over_max_conns_;
-    conn->set_on_connected([this](const std::shared_ptr<TcpConnection>& c) {
-      HttpResponse resp = HttpResponse::json(
-          503, R"({"error":"Service Unavailable: max_conns exceeded"})");
-      resp.force_close = true;
-      c->send(serialize_http_response(resp, true));
-      if (c->write_buffer_size() == 0) {
-        c->close();
-      } else {
-        c->set_on_write_complete(
-            [](const std::shared_ptr<TcpConnection>& wc) { wc->close(); });
-        std::weak_ptr<TcpConnection> weak_c = c;
-        reactor_.add_timer(1000, [weak_c]() {
-          if (auto sc = weak_c.lock()) {
-            sc->close();
+    rejected_over_max_conns_.fetch_add(1, std::memory_order_relaxed);
+    std::weak_ptr<bool> weak_alive = alive_token_;
+    conn->set_on_connected(
+        [this, weak_alive](const std::shared_ptr<TcpConnection>& c) {
+          auto guard = weak_alive.lock();
+          if (!guard) {
+            return;
+          }
+          HttpResponse resp = HttpResponse::json(
+              503, R"({"error":"Service Unavailable: max_conns exceeded"})");
+          resp.force_close = true;
+          c->send(serialize_http_response(resp, true));
+          if (c->write_buffer_size() == 0) {
+            c->close();
+          } else {
+            c->set_on_write_complete(
+                [](const std::shared_ptr<TcpConnection>& wc) { wc->close(); });
+            std::weak_ptr<TcpConnection> weak_c = c;
+            reactor_.add_timer(1000, [weak_c]() {
+              if (auto sc = weak_c.lock()) {
+                sc->close();
+              }
+            });
           }
         });
-      }
-    });
     return;
   }
 

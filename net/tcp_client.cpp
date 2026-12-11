@@ -9,7 +9,9 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <chrono>
 #include <cstring>
+#include <future>
 #include <utility>
 
 namespace abex::net {
@@ -44,9 +46,36 @@ TcpClient::TcpClient(Reactor& reactor, TcpClientConfig config)
       current_backoff_ms_(std::max<std::int64_t>(1, config_.initial_backoff_ms)) {}
 
 TcpClient::~TcpClient() {
+  if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
+    std::weak_ptr<bool> weak_alive = alive_token_;
+    auto done = std::make_shared<std::promise<void>>();
+    auto fut = done->get_future();
+    reactor_.post([this, weak_alive, done]() {
+      if (auto guard = weak_alive.lock()) {
+        teardown_on_reactor();
+      }
+      done->set_value();
+    });
+    while (fut.wait_for(std::chrono::milliseconds(5)) !=
+           std::future_status::ready) {
+      if (!reactor_.is_running()) {
+        break;
+      }
+    }
+    if (fut.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+      teardown_on_reactor();
+    }
+    return;
+  }
+  teardown_on_reactor();
+}
+
+void TcpClient::teardown_on_reactor() {
   alive_token_.reset();
+  manual_disconnect_ = true;
   cancel_timers();
   cleanup_connecting_fd();
+  pending_write_buf_.clear();
   if (conn_) {
     conn_->set_owner_close_hook(nullptr);
     conn_->close();
@@ -59,7 +88,7 @@ void TcpClient::connect() {
   if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post([this, weak_alive]() {
-      if (!weak_alive.expired()) {
+      if (auto guard = weak_alive.lock()) {
         connect();
       }
     });
@@ -79,7 +108,7 @@ void TcpClient::disconnect() {
   if (reactor_.is_running() && !reactor_.is_in_reactor_thread()) {
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post([this, weak_alive]() {
-      if (!weak_alive.expired()) {
+      if (auto guard = weak_alive.lock()) {
         disconnect();
       }
     });
@@ -111,7 +140,7 @@ bool TcpClient::send(std::span<const std::byte> data) {
     std::string copy(reinterpret_cast<const char*>(data.data()), data.size());
     std::weak_ptr<bool> weak_alive = alive_token_;
     reactor_.post([this, weak_alive, payload = std::move(copy)]() {
-      if (!weak_alive.expired()) {
+      if (auto guard = weak_alive.lock()) {
         send(std::string_view(payload));
       }
     });
@@ -202,7 +231,7 @@ void TcpClient::begin_connect() {
   if (!reactor_.watch_fd(
           connecting_fd_, kEventWrite,
           [this, weak_alive](int cfd, std::uint32_t events) {
-            if (!weak_alive.expired()) {
+            if (auto guard = weak_alive.lock()) {
               on_connect_io(cfd, events);
             }
           })) {
@@ -216,7 +245,8 @@ void TcpClient::begin_connect() {
   if (config_.connect_timeout_ms > 0) {
     connect_timer_id_ =
         reactor_.add_timer(config_.connect_timeout_ms, [this, weak_alive]() {
-          if (weak_alive.expired()) {
+          auto guard = weak_alive.lock();
+          if (!guard) {
             return;
           }
           connect_timer_id_ = 0;
@@ -273,7 +303,8 @@ void TcpClient::on_tcp_connected(int fd) {
 
   conn_->set_on_connected(
       [this, weak_alive](const std::shared_ptr<TcpConnection>& c) {
-        if (weak_alive.expired()) {
+        auto guard = weak_alive.lock();
+        if (!guard) {
           return;
         }
         state_.store(State::kConnected, std::memory_order_release);
@@ -290,15 +321,18 @@ void TcpClient::on_tcp_connected(int fd) {
 
   conn_->set_on_data([this, weak_alive](const std::shared_ptr<TcpConnection>&,
                                         abex::ByteBuffer& buf) {
-    if (!weak_alive.expired() && on_data_) {
-      on_data_(buf);
+    if (auto guard = weak_alive.lock()) {
+      if (on_data_) {
+        on_data_(buf);
+      }
     }
   });
 
   conn_->set_owner_close_hook(
       [this, weak_alive](const std::shared_ptr<TcpConnection>&, int err_no,
                          std::string_view reason) {
-        if (weak_alive.expired()) {
+        auto guard = weak_alive.lock();
+        if (!guard) {
           return;
         }
         conn_.reset();
@@ -340,7 +374,8 @@ void TcpClient::schedule_reconnect() {
 
   std::weak_ptr<bool> weak_alive = alive_token_;
   reconnect_timer_id_ = reactor_.add_timer(delay_ms, [this, weak_alive]() {
-    if (weak_alive.expired()) {
+    auto guard = weak_alive.lock();
+    if (!guard) {
       return;
     }
     reconnect_timer_id_ = 0;

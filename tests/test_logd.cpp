@@ -411,7 +411,9 @@ TEST(LogdRunnerTest, ChildProcessSigkillSurvivesAndDrainsAllWalRecords) {
       }
     }
     const char ready = 'R';
-    (void)::write(pipe_fds[1], &ready, 1);
+    if (::write(pipe_fds[1], &ready, 1) != 1) {
+      _exit(4);
+    }
     ::close(pipe_fds[1]);
     for (;;) {
       ::pause();

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -65,19 +66,23 @@ class TcpServer {
   [[nodiscard]] bool is_running() const noexcept { return running_; }
   [[nodiscard]] std::uint16_t port() const noexcept { return bound_port_; }
   [[nodiscard]] std::size_t active_connection_count() const noexcept {
-    return connections_.size();
+    return active_connections_.load(std::memory_order_acquire);
   }
 
  private:
+  void stop_impl(bool destroying);
+  void stop_on_reactor(bool destroying);
   void handle_accept(int fd, std::uint32_t events);
 
   Reactor& reactor_;
   TcpServerConfig config_;
   int listen_fd_ = -1;
   std::uint16_t bound_port_ = 0;
-  bool running_ = false;
+  std::atomic<bool> running_{false};
+  std::atomic<std::size_t> active_connections_{0};
   AcceptCallback on_accept_;
   abex::HashMap<int, std::shared_ptr<TcpConnection>> connections_;
+  std::shared_ptr<bool> alive_token_ = std::make_shared<bool>(true);
 };
 
 }  // namespace abex::net

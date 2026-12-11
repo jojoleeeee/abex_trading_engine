@@ -780,8 +780,8 @@ class SoupTestClient {
                 TcpClientConfig{
                     .host = "127.0.0.1",
                     .port = port,
-                    .auto_reconnect = false,
                     .tcp_nodelay = true,
+                    .auto_reconnect = false,
                 }) {
     client_.set_on_connected([this]() {
       LoginRequest req{

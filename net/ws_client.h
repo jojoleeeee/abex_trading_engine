@@ -113,6 +113,7 @@ class WsClient {
   }
 
  private:
+  void teardown_on_reactor();
   void on_tcp_connected();
   void on_handshake_data(abex::ByteBuffer& buf);
   void on_tcp_disconnected(int err_no, std::string_view reason);

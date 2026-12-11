@@ -636,8 +636,8 @@ TEST(HttpClientTest, HttpsTlsRoundTripChunkedResponseAndTimeout) {
   abex::net::TcpServer raw_server(runtime.reactor(), abex::net::TcpServerConfig{});
   std::atomic<int> req_index{0};
   raw_server.set_on_accept([&](std::shared_ptr<abex::net::TcpConnection> conn) {
-    conn->set_on_data([conn, &req_index](const std::shared_ptr<abex::net::TcpConnection>& c,
-                                         abex::ByteBuffer& buf) {
+    conn->set_on_data([&req_index](const std::shared_ptr<abex::net::TcpConnection>& c,
+                                   abex::ByteBuffer& buf) {
       const std::string_view sv(
           reinterpret_cast<const char*>(buf.read_ptr()), buf.readable());
       if (sv.find("\r\n\r\n") == std::string_view::npos) {
