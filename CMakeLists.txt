@@ -160,6 +160,18 @@ if(RT_LIB)
   target_link_libraries(abex_net PUBLIC ${RT_LIB})
 endif()
 
+# Order Entry shared infrastructure (rate limiters & 5B SoupBinTCP server)
+add_library(abex_oe_common STATIC
+  order_entry/common/rate_limiter.cpp
+  order_entry/common/oe_server.cpp
+)
+target_include_directories(abex_oe_common PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_oe_common PUBLIC
+  abex_net
+  abex_common
+  abex_warnings
+)
+
 # Unit & property tests via GoogleTest + CTest
 enable_testing()
 
@@ -318,3 +330,21 @@ target_link_libraries(test_wal PRIVATE
   abex_warnings
 )
 add_test(NAME wal COMMAND test_wal)
+
+add_executable(test_rate_limiter tests/test_rate_limiter.cpp)
+target_include_directories(test_rate_limiter PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_rate_limiter PRIVATE
+  abex_oe_common
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME rate_limiter COMMAND test_rate_limiter)
+
+add_executable(test_oe_server tests/test_oe_server.cpp)
+target_include_directories(test_oe_server PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_oe_server PRIVATE
+  abex_oe_common
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME oe_server COMMAND test_oe_server)
