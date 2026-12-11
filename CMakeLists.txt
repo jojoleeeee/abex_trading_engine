@@ -102,6 +102,16 @@ target_link_libraries(abex_gw_oms_sm PUBLIC
   abex_warnings
 )
 
+# Gateway Write-Ahead Log (WAL) persistence & torn-line replay
+add_library(abex_gw_wal STATIC
+  gateway/persistence/wal.cpp
+)
+target_include_directories(abex_gw_wal PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_gw_wal PUBLIC
+  abex_common
+  abex_warnings
+)
+
 # Pure C++23 reactor networking layer (poller, reactor, TLS, TCP server/client)
 set(ABEX_NET_SOURCES
   net/reactor.cpp
@@ -253,3 +263,12 @@ target_link_libraries(test_net_tcp PRIVATE
   abex_warnings
 )
 add_test(NAME net_tcp COMMAND test_net_tcp)
+
+add_executable(test_wal tests/test_wal.cpp)
+target_include_directories(test_wal PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_wal PRIVATE
+  abex_gw_wal
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME wal COMMAND test_wal)
