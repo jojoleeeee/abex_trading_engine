@@ -1,0 +1,26 @@
+# Build and IDE artifacts
+build/
+out/
+.cache/
+compile_commands.json
+.vscode/
+.idea/
+.DS_Store
+
+# Runtime data and WAL/log outputs
+data/
+logs/
+*.jsonl
+*.log
+
+# Secrets and local-only files
+config/credentials.local.json
+*.pem
+*.key
+*.pdf
+docs/DESIGN_API_CN.md
+
+# Python helper caches
+__pycache__/
+*.pyc
+.venv/
