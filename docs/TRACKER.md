@@ -89,7 +89,7 @@
 
 | ID | Module / Scope | Branch | 1. Doc | 2. Tests | 3. Impl | Merged | Status |
 |---|---|---|---|---|---|---|---|
-| `M6.1` | `gateway/router/oe_router.{h,cpp}`, `gateway/api/{rest_api, ws_api}.{h,cpp}`, `gateway/gateway_app.{h,cpp}` (`abex_gw`) + `tests/test_gw_api.cpp` | `feat/gw-api-router` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
+| `M6.1` | `gateway/router/oe_router.{h,cpp}`, `gateway/api/{rest_api, ws_api}.{h,cpp}`, `gateway/gateway_app.{h,cpp}` (`abex_gw`) + `tests/test_gw_api.cpp` | `feat/gw-api-router` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
 | `M6.2` | `scripts/{decode_qr.py, run_all.sh, examples.sh, demo_testnet.py}`, live Deribit Testnet & Binance Spot Demo end-to-end verification, final English `README.md` | `feat/testnet-docs` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `TODO` |
 
 ---
@@ -126,3 +126,4 @@ Before the Leader merges any subagent branch into `main`:
 - **2026-12-11 (`M5.1`)**: Completed and merged `feat/oe-common` (`rate_limiter` 11 tests + `oe_server` 10 tests) into `main`. All 17/17 test executables (189 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. Launching `M5.2` (`feat/oe-deribit`) while `M3.4` completes.
 - **2026-12-11 (`M3.4`)**: Completed and merged `feat/gw-oms-reconciler` (`oms_integration` 11 tests + `reconciler` 4 tests) into `main`. All 19/19 test executables (204 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. Launching `M6.1` (`feat/gw-api-router`) in parallel with `M5.2`.
 - **2026-12-11 (`M5.2`)**: Completed and merged `feat/oe-deribit` (`abex_oe_deribit` + 9 unit/loopback tests) into `main`. All 20/20 test executables (213 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. `M6.1` (`feat/gw-api-router`) running; waiting on `DG-1` decision before `M5.3`.
+- **2026-12-11 (`M6.1`)**: Completed and merged `feat/gw-api-router` (`oe_router`, `rest_api`, `ws_api`, `abex_gw` Control+Core wiring + 14 unit/loopback tests) into `main`. All 21/21 test executables (227 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. Remaining: `M5.3` (`abex_oe_binance`, gated on `DG-1`) and `M6.2` (QR credentials decode, live testnet scripts, and final `README.md`).
