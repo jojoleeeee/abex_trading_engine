@@ -319,7 +319,7 @@ Maps negotiated `proto_ver` -> `IProtocolCodec*` (`encode_cmd`, `decode_cmd`, `e
 ### 7.2 Binance OE (`abex_oe_binance`)
 - **Endpoints**: WS API v3 `wss://demo-ws-api.binance.com/ws-api/v3` (**never** `testnet.binance.vision`); optional public REST `https://demo-api.binance.com/api/v3/ticker/price` for market-order reference prices (if signed REST is ever used, sign exact transmitted query string bytes, base64 + percent-encode trailing `signature=`, `X-MBX-APIKEY` header).
 - **Clock Sync & Single-Socket Auth**: Call `time` for `clock_offset_ms` (preventing `-1021`); send `session.logon` (alphabetically sorted params, Ed25519 base64 signature); send `userDataStream.subscribe` (`executionReport`) on the **same socket** (no `listenKey`).
-- **Operations**: `order.place`, `order.cancel` (`orderId` or `origClientOrderId` fallback for `NEW`), `order.cancelReplace` (passing **remaining quantity `new_total_quantity - prior_legs_filled_qty`**!), `openOrders.status`, `order.status`. *(See Section 12.1 regarding `order.amend.keepPriority`.)*
+- **Operations**: `order.place`, `order.cancel` (`orderId` or `origClientOrderId` fallback for `NEW`), `order.amend.keepPriority` (atomic in-place quantity reduction preserving queue priority and `orderId`; Binance-specific constraints — same price and strictly smaller quantity — are validated inside `abex_oe_binance` rather than `abex_gw`; `order.cancelReplace` is intentionally NOT used per `DG-1`), `openOrders.status`, `order.status`. *(OMS retains multi-leg `cancelReplace` state-machine support for defense in depth.)*
 - **Wire Pitfalls**: On cancel reports, original ID is in `C` (`origClientOrderId`), not `c`; 36-char regex limit `^[a-zA-Z0-9-_]{1,36}$` handled via `{short_hash}_r{rev}` mapping; fixed-point decimal serialization prevents `"1E-7"` rejections.
 
 ---
@@ -423,5 +423,5 @@ abex_trading_engine/
 
 ## 12. Deferred Deep-Dive Decisions (To Finalize Before Specific Modules)
 
-1. **Binance Quantity-Reduction Amend (`order_entry/binance/`)**: Before implementing `binance_oe`, review the exact wire trade-offs between using `order.amend.keepPriority` (in-place reduction preserving queue priority and `orderId`) vs routing all modifies uniformly through `order.cancelReplace`.
+1. **[DECIDED] Binance Atomic Amend (`order_entry/binance/`)**: Decided to support **only** atomic in-place `order.amend.keepPriority` (no `order.cancelReplace`), preserving queue priority and keeping `exchangeOrderId` invariant across both venues. Venue-specific modify checks (rejecting price edits or non-decreasing quantity) live strictly inside stateless `abex_oe_binance`, keeping `abex_gw` venue-agnostic.
 2. **Advanced GW Protocol Hot-Reload**: Beyond multi-version `CodecRegistry` + rolling OE failover + Hot-Reloadable JSON configs (zero GW downtime), discuss whether dynamic codec plugins (`dlopen` / ABI versioning / delayed `.so` unload) are worthwhile in C++ or unnecessarily risky.

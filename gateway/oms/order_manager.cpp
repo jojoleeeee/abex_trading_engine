@@ -517,6 +517,8 @@ CommandResult OrderManager::handle_modify_order(const ModifyOrderCmd& raw_cmd) {
   cmd.exchange_order_id = order->record.exchange_order_id;
   cmd.new_price = target_price;
   cmd.new_quantity = target_qty;
+  cmd.current_price = order->record.price;
+  cmd.current_quantity = order->record.quantity;
   cmd.remaining_quantity = target_qty - order->record.filled_quantity();
   cmd.active_venue_cid = order->record.active_venue_cid;
   cmd.revision = order->record.revision + 1;

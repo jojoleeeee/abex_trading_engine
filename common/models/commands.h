@@ -37,6 +37,8 @@ struct ModifyOrderCmd {
   std::string exchange_order_id;
   std::optional<Decimal> new_price;
   std::optional<Decimal> new_quantity;
+  std::optional<Decimal> current_price;
+  std::optional<Decimal> current_quantity;
   Decimal remaining_quantity;
   std::string active_venue_cid;
   std::string new_venue_cid;

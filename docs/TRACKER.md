@@ -81,7 +81,7 @@
 |---|---|---|---|---|---|---|---|
 | `M5.1` | `order_entry/common/{oe_server, rate_limiter}.{h,cpp}` + `tests/test_rate_limiter.cpp`, `tests/test_oe_server.cpp` | `feat/oe-common` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
 | `M5.2` | `order_entry/deribit/{deribit_oe, deribit_app}.{h,cpp}` (`abex_oe_deribit`) + `tests/test_oe_deribit.cpp` | `feat/oe-deribit` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
-| `M5.3` | **[Decision Gate: `order.amend.keepPriority` vs `cancelReplace`]** `order_entry/binance/{binance_oe, binance_app}.{h,cpp}` (`abex_oe_binance`) + `tests/test_oe_binance.cpp` | `feat/oe-binance` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `BLOCKED` |
+| `M5.3` | `order_entry/binance/{binance_oe, binance_app}.{h,cpp}` (`abex_oe_binance`, atomic `order.amend.keepPriority` only) + `tests/test_oe_binance.cpp` | `feat/oe-binance` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
 
 ---
 
@@ -110,7 +110,7 @@ Before the Leader merges any subagent branch into `main`:
 
 | Gate ID | Blocking Milestone | Topic (from [DESIGN_API.md §12](./DESIGN_API.md#12-deferred-deep-dive-decisions-to-finalize-before-specific-modules)) | Status |
 |---|---|---|---|
-| `DG-1` | `M5.3` (`feat/oe-binance`) | Binance quantity-reduction amend strategy: `order.amend.keepPriority` (in-place, preserves `orderId` & queue priority) vs unified `order.cancelReplace` | `OPEN` |
+| `DG-1` | `M5.3` (`feat/oe-binance`) | Binance Spot atomic modify uses `order.amend.keepPriority` ONLY (no `order.cancelReplace`); Binance-specific price/qty checks live in stateless `abex_oe_binance`, keeping `abex_gw` venue-agnostic and `exchangeOrderId` invariant | `DECIDED` |
 | `DG-2` | Post-`M6.1` (Optional) | Advanced GW protocol hot-reload: whether to keep multi-version `CodecRegistry` + rolling OE failover + config Hot-Reload, or add dynamic `dlopen` codec plugins | `OPEN` |
 
 ---
@@ -127,3 +127,4 @@ Before the Leader merges any subagent branch into `main`:
 - **2026-12-11 (`M3.4`)**: Completed and merged `feat/gw-oms-reconciler` (`oms_integration` 11 tests + `reconciler` 4 tests) into `main`. All 19/19 test executables (204 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. Launching `M6.1` (`feat/gw-api-router`) in parallel with `M5.2`.
 - **2026-12-11 (`M5.2`)**: Completed and merged `feat/oe-deribit` (`abex_oe_deribit` + 9 unit/loopback tests) into `main`. All 20/20 test executables (213 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. `M6.1` (`feat/gw-api-router`) running; waiting on `DG-1` decision before `M5.3`.
 - **2026-12-11 (`M6.1`)**: Completed and merged `feat/gw-api-router` (`oe_router`, `rest_api`, `ws_api`, `abex_gw` Control+Core wiring + 14 unit/loopback tests) into `main`. All 21/21 test executables (227 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. Remaining: `M5.3` (`abex_oe_binance`, gated on `DG-1`) and `M6.2` (QR credentials decode, live testnet scripts, and final `README.md`).
+- **2026-12-11 (`DG-1` -> `M5.3`)**: Finalized `DG-1`: Binance Spot modify uses atomic `order.amend.keepPriority` only (no `order.cancelReplace`), with Binance-specific price/qty checks isolated inside `abex_oe_binance` and neutral `current_price`/`current_quantity` context fields added to `ModifyOrderCmd`. Launching `M5.3` (`feat/oe-binance`).
