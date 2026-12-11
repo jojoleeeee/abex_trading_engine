@@ -43,7 +43,7 @@
 | `M1.2` | `common/containers/{hash_map.h, set.h, object_pool.h (Slab), timer_queue.h}` + `tests/test_containers.cpp` | `feat/common-containers` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
 | `M1.3` | `common/decimal/fixed_decimal.{h,cpp}`, `common/errors/error_codes.h`, `common/models/{order.h, commands.h, events.h}`, `common/time/clock.h`, `common/metrics/metrics.h` + `tests/test_decimal_models.cpp` | `feat/common-models-decimal` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
 | `M1.4` | `common/crypto/ed25519.{h,cpp}`, `common/protocol/{soupbintcp.{h,cpp}, codec_registry.{h,cpp}}` + `tests/test_crypto_auth.cpp`, `tests/test_soupbintcp.cpp` | `feat/common-crypto-protocol` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
-| `M1.5` | `common/config/config_loader.{h,cpp}`, `common/logging/{log_layout.h, log.{h,cpp}, log_consumer.{h,cpp}}` + `tests/test_config.cpp`, `tests/test_shm_log.cpp` | `feat/common-config-logging` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
+| `M1.5` | `common/config/config_loader.{h,cpp}`, `common/logging/{log_layout.h, log.{h,cpp}, log_consumer.{h,cpp}}` + `tests/test_config.cpp`, `tests/test_shm_log.cpp` | `feat/common-config-logging` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
 
 ---
 
@@ -51,7 +51,7 @@
 
 | ID | Module / Scope | Branch | 1. Doc | 2. Tests | 3. Impl | Merged | Status |
 |---|---|---|---|---|---|---|---|
-| `M2.1` | `logd/{logd_app, local_file_sink, remote_wal_sink}.{h,cpp}` + `abex_logd` binary (`ABEX_ROLE_LOGD`) + `tests/test_logd.cpp` | `feat/logd` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `TODO` |
+| `M2.1` | `logd/{logd_app, local_file_sink, remote_wal_sink}.{h,cpp}` + `abex_logd` binary (`ABEX_ROLE_LOGD`) + `tests/test_logd.cpp` | `feat/logd` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
 
 ---
 
@@ -59,9 +59,9 @@
 
 | ID | Module / Scope | Branch | 1. Doc | 2. Tests | 3. Impl | Merged | Status |
 |---|---|---|---|---|---|---|---|
-| `M3.1` | `gateway/oms/state_machine.{h,cpp}` (multi-leg `cancelReplace`, monotonic reducer, `seen_event_keys`) + `tests/test_state_machine.cpp` + `tests/test_state_machine_prop.cpp` | `feat/gw-state-machine` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
-| `M3.2` | `gateway/risk/risk_engine.{h,cpp}` (size, notional, worst-case position, Hot-Reload rollback) + `tests/test_risk.cpp` | `feat/gw-risk` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `TODO` |
-| `M3.3` | `gateway/persistence/wal.{h,cpp}` (`SHM_ASYNC` & `SYNC_FSYNC`, torn-line crash recovery) + `tests/test_wal.cpp` | `feat/gw-wal` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `TODO` |
+| `M3.1` | `gateway/oms/state_machine.{h,cpp}` (multi-leg `cancelReplace`, monotonic reducer, `seen_event_keys`) + `tests/test_state_machine.cpp` + `tests/test_state_machine_prop.cpp` | `feat/gw-state-machine` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
+| `M3.2` | `gateway/risk/risk_engine.{h,cpp}` (size, notional, worst-case position, Hot-Reload rollback) + `tests/test_risk.cpp` | `feat/gw-risk` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
+| `M3.3` | `gateway/persistence/wal.{h,cpp}` (`SHM_ASYNC` & `SYNC_FSYNC`, torn-line crash recovery) + `tests/test_wal.cpp` | `feat/gw-wal` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
 | `M3.4` | `gateway/oms/order_manager.{h,cpp}`, `gateway/reconciler/reconciler.{h,cpp}` + in-process `MockOrderEntry` tests (`tests/test_reconciler.cpp`, `tests/test_oms_integration.cpp`) | `feat/gw-oms-reconciler` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `TODO` |
 
 ---
@@ -70,8 +70,8 @@
 
 | ID | Module / Scope | Branch | 1. Doc | 2. Tests | 3. Impl | Merged | Status |
 |---|---|---|---|---|---|---|---|
-| `M4.1` | `net/{poller, poller_epoll, poller_kqueue, reactor, net_runtime, tls, url, tcp_server, tcp_client}` + `tests/test_net_tcp.cpp` | `feat/net-core` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
-| `M4.2` | `net/{http_server, http_client, ws_peer, ws_assembler, ws_client, ws_server}` (`llhttp` GET + POST JSON body, `wslay` no-drop bounded backpressure) + `tests/test_net_http_ws.cpp` | `feat/net-http-ws` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `TODO` |
+| `M4.1` | `net/{poller, poller_epoll, poller_kqueue, reactor, net_runtime, tls, url, tcp_server, tcp_client}` + `tests/test_net_tcp.cpp` | `feat/net-core` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
+| `M4.2` | `net/{http_server, http_client, ws_peer, ws_assembler, ws_client, ws_server}` (`llhttp` GET + POST JSON body, `wslay` no-drop bounded backpressure) + `tests/test_net_http_ws.cpp` | `feat/net-http-ws` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
 
 ---
 
@@ -121,3 +121,4 @@ Before the Leader merges any subagent branch into `main`:
 - **2026-12-11 (`M0.1`)**: Created standalone repository root `abex_trading_engine/`, added `.gitignore` (excluding secrets, PDFs, build/runtime artifacts, and `docs/DESIGN_API_CN.md`), and initialized Git on `main`.
 - **2026-12-11 (`M0.2`)**: Vendored offline `glaze`, `spdlog`, `wslay`, `llhttp`, and `googletest` (`v1.15.2`); configured C++23 `CMakeLists.txt` and unified `core/abex_main.cpp` role binaries (`abex_gw`, `abex_oe_binance`, `abex_oe_deribit`, `abex_logd`); verified zero-warning build and `ctest` (`test_smoke` 3/3 passed via `/opt/homebrew/bin/ctest`). Ready to launch `M1.1`–`M1.5`.
 - **2026-12-11 (`M1.1`–`M1.4`)**: Completed and merged `feat/common-buffers` (18 tests), `feat/common-containers` (17 tests), `feat/common-models-decimal` (20 tests), and `feat/common-crypto-protocol` (18 tests) into `main`. Full `ctest` 6/6 suites (76 GoogleTest cases) passed with zero warnings and zero CJK/external leaks. Launching `M1.5`, `M3.1`, and `M4.1` in parallel.
+- **2026-12-11 (`M1.5`, `M3.1`, `M4.1`)**: Completed and merged `feat/common-config-logging` (16 tests), `feat/gw-state-machine` (24 tests incl. 14,000-trial property fuzzer), and `feat/net-core` (10 tests) into `main`. All 11/11 test executables (126 GoogleTest cases) pass with zero warnings and zero CJK/external leaks (`test_net_tcp` loopback socket tests verified outside seatbelt sandbox). Launching Wave 3 (`M2.1`, `M3.2`, `M3.3`, `M4.2`) in parallel.
