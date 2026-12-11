@@ -81,6 +81,27 @@ target_link_libraries(abex_common_models PUBLIC
   abex_warnings
 )
 
+# Unified common library (no spdlog dependency)
+add_library(abex_common STATIC
+  common/decimal/fixed_decimal.cpp
+  common/crypto/ed25519.cpp
+  common/protocol/soupbintcp.cpp
+  common/protocol/codec_registry.cpp
+  common/config/config_loader.cpp
+  common/logging/log.cpp
+  common/logging/log_consumer.cpp
+)
+target_include_directories(abex_common PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_common PUBLIC
+  glaze::glaze
+  OpenSSL::Crypto
+  Threads::Threads
+  abex_warnings
+)
+if(RT_LIB)
+  target_link_libraries(abex_common PUBLIC ${RT_LIB})
+endif()
+
 # Unit & property tests via GoogleTest + CTest
 enable_testing()
 
@@ -152,3 +173,29 @@ target_link_libraries(test_soupbintcp PRIVATE
   abex_warnings
 )
 add_test(NAME soupbintcp COMMAND test_soupbintcp)
+
+add_executable(test_config tests/test_config.cpp)
+target_include_directories(test_config PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_definitions(test_config PRIVATE
+  ABEX_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)
+target_link_libraries(test_config PRIVATE
+  abex_common
+  gtest::gtest_main
+  glaze::glaze
+  abex_warnings
+)
+add_test(NAME config COMMAND test_config)
+
+add_executable(test_shm_log tests/test_shm_log.cpp)
+target_include_directories(test_shm_log PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_shm_log PRIVATE
+  abex_common
+  gtest::gtest_main
+  Threads::Threads
+  abex_warnings
+)
+if(RT_LIB)
+  target_link_libraries(test_shm_log PRIVATE ${RT_LIB})
+endif()
+add_test(NAME shm_log COMMAND test_shm_log)

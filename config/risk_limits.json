@@ -1,0 +1,23 @@
+{
+  "seed_positions_from_exchange": false,
+  "limits": [
+    {
+      "venue": "BINANCE",
+      "symbol": "BTCUSDT",
+      "max_order_size": "0.05",
+      "min_order_size": "0",
+      "max_notional": "5000",
+      "min_notional": "0",
+      "max_position": "0.1"
+    },
+    {
+      "venue": "DERIBIT",
+      "symbol": "BTC-PERPETUAL",
+      "max_order_size": "1000",
+      "min_order_size": "0",
+      "max_notional": "1000",
+      "min_notional": "0",
+      "max_position": "5000"
+    }
+  ]
+}
