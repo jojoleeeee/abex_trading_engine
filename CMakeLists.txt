@@ -70,6 +70,17 @@ abex_add_role_binary(abex_logd ABEX_ROLE_LOGD
 )
 target_link_libraries(abex_logd PRIVATE spdlog::spdlog)
 
+# Common models, fixed-point decimal, errors, time, and metrics
+add_library(abex_common_models STATIC
+  common/decimal/fixed_decimal.cpp
+)
+target_include_directories(abex_common_models PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_common_models PUBLIC
+  glaze::glaze
+  OpenSSL::Crypto
+  abex_warnings
+)
+
 # Unit & property tests via GoogleTest + CTest
 enable_testing()
 
@@ -85,3 +96,14 @@ target_link_libraries(test_smoke PRIVATE
   abex_warnings
 )
 add_test(NAME smoke COMMAND test_smoke)
+
+add_executable(test_decimal_models tests/test_decimal_models.cpp)
+target_include_directories(test_decimal_models PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_decimal_models PRIVATE
+  abex_common_models
+  gtest::gtest_main
+  glaze::glaze
+  OpenSSL::Crypto
+  abex_warnings
+)
+add_test(NAME decimal_models COMMAND test_decimal_models)
