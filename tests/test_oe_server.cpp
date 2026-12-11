@@ -419,7 +419,11 @@ TEST(OeSessionTest, OutboundSequencedAndTypedPayloadsRoundTrip) {
 TEST(OeSessionTest, CustomCodecNegotiationAndShmAuditHook) {
   constexpr std::size_t kRingCap = 16u * 1024u;
   const std::size_t shm_bytes = abex::logging::total_shm_bytes(1, kRingCap);
-  alignas(64) std::vector<std::byte> shm_buf(shm_bytes);
+  struct alignas(64) AlignedBlock {
+    std::byte bytes[64];
+  };
+  std::vector<AlignedBlock> shm_blocks((shm_bytes + 63u) / 64u);
+  std::span<std::byte> shm_buf(reinterpret_cast<std::byte*>(shm_blocks.data()), shm_bytes);
   abex::logging::ShmLogProducer producer;
   std::string err;
   ASSERT_TRUE(producer.init_memory(shm_buf, 1, kRingCap, {}, &err)) << err;

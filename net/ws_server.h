@@ -223,6 +223,8 @@ class WsServer {
  private:
   class HandshakeState;
 
+  void stop_impl(bool destroying);
+  void stop_on_reactor(bool destroying);
   void on_accept(std::shared_ptr<TcpConnection> conn);
   void promote_to_ws(const std::shared_ptr<TcpConnection>& conn,
                      WsUpgradeRequest upgrade_req);

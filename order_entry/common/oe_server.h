@@ -330,6 +330,8 @@ class OeServer {
     std::shared_ptr<OeSession> session;
   };
 
+  void stop_impl(bool destroying);
+  void stop_on_reactor(bool destroying);
   void on_accept(const std::shared_ptr<abex::net::TcpConnection>& conn);
   void schedule_heartbeat_timer();
   void on_heartbeat_timer();
@@ -350,6 +352,7 @@ class OeServer {
   std::uint64_t next_session_id_{1};
   abex::net::Reactor::TimerId hb_timer_id_{0};
   abex::HashMap<std::uint64_t, SessionEntry> sessions_;
+  std::shared_ptr<bool> alive_token_ = std::make_shared<bool>(true);
 };
 
 }  // namespace abex::oe

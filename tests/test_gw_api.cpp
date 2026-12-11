@@ -1670,3 +1670,90 @@ TEST(GwApiLoopbackTest, GatewayAppStartupWalReplayAndReconcile) {
   });
   oe_cleaned.get_future().wait();
 }
+
+TEST(GwApiLoopbackTest, OeRouterDecodesOpenOrdersSnapshotWithExtraMetadata) {
+  abex::net::NetRuntime oe_rt;
+  abex::net::NetRuntime gw_rt;
+  oe_rt.start();
+  gw_rt.start();
+
+  std::unique_ptr<OeServer> db_oe;
+  std::promise<void> oe_ready;
+  oe_rt.reactor().post([&]() {
+    OeServerConfig cfg;
+    cfg.port = 0;
+    cfg.expected_venue = Venue::DERIBIT;
+    cfg.server_instance_id = "oe-db-snap";
+    db_oe = std::make_unique<OeServer>(oe_rt.reactor(), cfg);
+    db_oe->set_command_handler(
+        [&](std::uint64_t sid, const abex::protocol::WireEnvelope& env) {
+          if (env.msg_kind == abex::oe::msg_kind::kQueryOpenOrders) {
+            NormalizedEvent ev;
+            ev.exec_key = 42;
+            ev.source = EventSource::RECONCILE;
+            ev.venue = Venue::DERIBIT;
+            ev.symbol = "BTC-PERPETUAL";
+            ev.client_order_id = "db-snap-1";
+            ev.venue_cid = "db-snap-1";
+            ev.exchange_order_id = "DB-42";
+            ev.status = OrderStatus::LIVE;
+            ev.price = D("37000");
+            ev.quantity = D("10");
+
+            std::string ev_json;
+            ASSERT_FALSE(bool(glz::write_json(ev, ev_json)));
+            const std::string snap_json =
+                std::string(R"({"req_id":")") + env.req_id +
+                R"(","venue":"DERIBIT","symbol":null,"count":1,"orders":[)" +
+                ev_json + "]}";
+            db_oe->send_sequenced(sid, "open_orders_snapshot", env.req_id,
+                                  snap_json);
+          }
+        });
+    EXPECT_TRUE(db_oe->start());
+    oe_ready.set_value();
+  });
+  oe_ready.get_future().wait();
+
+  abex::router::OeRouterConfig rcfg;
+  rcfg.gateway_id = "gw-snap-test";
+  rcfg.deribit_oes = {OeEndpointConfig{
+      .instance_id = "oe-db-snap",
+      .host = "127.0.0.1",
+      .port = db_oe->port(),
+      .role = "PRIMARY",
+  }};
+  abex::router::OeRouter router(gw_rt.reactor(), rcfg);
+  gw_rt.reactor().post([&]() { router.start(); });
+
+  const auto deadline = std::chrono::steady_clock::now() + 3s;
+  while (std::chrono::steady_clock::now() < deadline &&
+         !router.is_venue_ready(Venue::DERIBIT)) {
+    std::this_thread::sleep_for(10ms);
+  }
+  ASSERT_TRUE(router.is_venue_ready(Venue::DERIBIT));
+
+  std::vector<NormalizedEvent> open_orders;
+  std::string err;
+  ASSERT_TRUE(
+      router.query_open_orders(Venue::DERIBIT, std::nullopt, open_orders, &err))
+      << err;
+  ASSERT_EQ(open_orders.size(), 1u);
+  EXPECT_EQ(open_orders[0].client_order_id, "db-snap-1");
+  EXPECT_EQ(open_orders[0].exchange_order_id, "DB-42");
+
+  std::promise<void> router_stopped;
+  gw_rt.reactor().post([&]() {
+    router.stop();
+    router_stopped.set_value();
+  });
+  router_stopped.get_future().wait();
+
+  std::promise<void> oe_stopped;
+  oe_rt.reactor().post([&]() {
+    db_oe->stop();
+    db_oe.reset();
+    oe_stopped.set_value();
+  });
+  oe_stopped.get_future().wait();
+}

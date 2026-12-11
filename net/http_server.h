@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -156,12 +157,14 @@ class HttpServer {
     return tcp_server_.active_connection_count();
   }
   [[nodiscard]] std::size_t rejected_over_max_conns() const noexcept {
-    return rejected_over_max_conns_;
+    return rejected_over_max_conns_.load(std::memory_order_acquire);
   }
 
  private:
   class Session;
 
+  void stop_impl(bool destroying);
+  void stop_on_reactor(bool destroying);
   void on_accept(std::shared_ptr<TcpConnection> conn);
   void dispatch_request(HttpRequest req, HttpRespondFn respond);
 
@@ -174,7 +177,7 @@ class HttpServer {
   HttpRequestHandler fallback_handler_;
 
   abex::HashMap<int, std::shared_ptr<Session>> sessions_;
-  std::size_t rejected_over_max_conns_ = 0;
+  std::atomic<std::size_t> rejected_over_max_conns_{0};
   std::shared_ptr<bool> alive_token_ = std::make_shared<bool>(true);
 };
 

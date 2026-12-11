@@ -110,6 +110,7 @@ class TcpClient {
   }
 
  private:
+  void teardown_on_reactor();
   void begin_connect();
   void on_connect_io(int fd, std::uint32_t events);
   void on_tcp_connected(int fd);

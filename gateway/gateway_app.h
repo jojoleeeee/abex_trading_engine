@@ -151,6 +151,7 @@ class GatewayApp {
   std::unique_ptr<abex::api::RestApi> rest_api_;
 
   abex::net::Reactor::TimerId risk_reload_timer_id_{0};
+  bool deferred_reconcile_posted_[2]{false, false};
   std::shared_ptr<bool> alive_token_ = std::make_shared<bool>(true);
 };
 

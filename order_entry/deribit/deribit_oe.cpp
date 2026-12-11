@@ -2509,7 +2509,6 @@ void DeribitOe::handle_query_open_orders(std::uint64_t session_id,
           abex::NormalizedEvent ev;
           if (normalize_deribit_order_json(ro.str, abex::EventSource::RECONCILE,
                                            now, ev)) {
-            emit_event(session_id, req_id, ev);
             snap.orders.push_back(std::move(ev));
           }
         }
