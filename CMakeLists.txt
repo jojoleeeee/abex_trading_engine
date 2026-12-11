@@ -55,9 +55,7 @@ endfunction()
 
 abex_add_role_binary(abex_gw ABEX_ROLE_GATEWAY)
 
-abex_add_role_binary(abex_oe_binance ABEX_ROLE_OE_BINANCE
-  order_entry/binance/binance_app.cpp
-)
+abex_add_role_binary(abex_oe_binance ABEX_ROLE_OE_BINANCE)
 
 # Independent SHM Log & WAL persistence library (sole component linking spdlog)
 add_library(abex_logd_lib STATIC
@@ -187,6 +185,20 @@ target_link_libraries(abex_oe_common PUBLIC
   abex_common
   abex_warnings
 )
+
+# Binance Spot Demo Order Entry adapter & daemon library
+add_library(abex_oe_binance_lib STATIC
+  order_entry/binance/binance_oe.cpp
+  order_entry/binance/binance_app.cpp
+)
+target_include_directories(abex_oe_binance_lib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_oe_binance_lib PUBLIC
+  abex_oe_common
+  abex_net
+  abex_common
+  abex_warnings
+)
+target_link_libraries(abex_oe_binance PRIVATE abex_oe_binance_lib)
 
 # Deribit Testnet Order Entry adapter & daemon library
 add_library(abex_oe_deribit_lib STATIC
@@ -434,6 +446,16 @@ target_link_libraries(test_oe_deribit PRIVATE
   abex_warnings
 )
 add_test(NAME oe_deribit COMMAND test_oe_deribit)
+
+add_executable(test_oe_binance tests/test_oe_binance.cpp)
+target_include_directories(test_oe_binance PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_oe_binance PRIVATE
+  abex_oe_binance_lib
+  abex_gw_app_lib
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME oe_binance COMMAND test_oe_binance)
 
 add_executable(test_gw_api tests/test_gw_api.cpp)
 target_include_directories(test_gw_api PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
