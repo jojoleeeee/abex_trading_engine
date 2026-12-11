@@ -81,7 +81,7 @@
 |---|---|---|---|---|---|---|---|
 | `M5.1` | `order_entry/common/{oe_server, rate_limiter}.{h,cpp}` + `tests/test_rate_limiter.cpp`, `tests/test_oe_server.cpp` | `feat/oe-common` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
 | `M5.2` | `order_entry/deribit/{deribit_oe, deribit_app}.{h,cpp}` (`abex_oe_deribit`) + `tests/test_oe_deribit.cpp` | `feat/oe-deribit` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
-| `M5.3` | `order_entry/binance/{binance_oe, binance_app}.{h,cpp}` (`abex_oe_binance`, atomic `order.amend.keepPriority` only) + `tests/test_oe_binance.cpp` | `feat/oe-binance` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
+| `M5.3` | `order_entry/binance/{binance_oe, binance_app}.{h,cpp}` (`abex_oe_binance`, atomic `order.amend.keepPriority` only) + `tests/test_oe_binance.cpp` | `feat/oe-binance` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
 
 ---
 
@@ -90,7 +90,7 @@
 | ID | Module / Scope | Branch | 1. Doc | 2. Tests | 3. Impl | Merged | Status |
 |---|---|---|---|---|---|---|---|
 | `M6.1` | `gateway/router/oe_router.{h,cpp}`, `gateway/api/{rest_api, ws_api}.{h,cpp}`, `gateway/gateway_app.{h,cpp}` (`abex_gw`) + `tests/test_gw_api.cpp` | `feat/gw-api-router` | `[x]` | `[x]` | `[x]` | `[x]` | `DONE` |
-| `M6.2` | `scripts/{decode_qr.py, run_all.sh, examples.sh, demo_testnet.py}`, live Deribit Testnet & Binance Spot Demo end-to-end verification, final English `README.md` | `feat/testnet-docs` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `TODO` |
+| `M6.2` | `scripts/{decode_qr.py, run_all.sh, examples.sh, demo_testnet.py}`, live Deribit Testnet & Binance Spot Demo end-to-end verification, final English `README.md` | `feat/testnet-docs` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `IN_PROGRESS` |
 
 ---
 
@@ -128,3 +128,4 @@ Before the Leader merges any subagent branch into `main`:
 - **2026-12-11 (`M5.2`)**: Completed and merged `feat/oe-deribit` (`abex_oe_deribit` + 9 unit/loopback tests) into `main`. All 20/20 test executables (213 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. `M6.1` (`feat/gw-api-router`) running; waiting on `DG-1` decision before `M5.3`.
 - **2026-12-11 (`M6.1`)**: Completed and merged `feat/gw-api-router` (`oe_router`, `rest_api`, `ws_api`, `abex_gw` Control+Core wiring + 14 unit/loopback tests) into `main`. All 21/21 test executables (227 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. Remaining: `M5.3` (`abex_oe_binance`, gated on `DG-1`) and `M6.2` (QR credentials decode, live testnet scripts, and final `README.md`).
 - **2026-12-11 (`DG-1` -> `M5.3`)**: Finalized `DG-1`: Binance Spot modify uses atomic `order.amend.keepPriority` only (no `order.cancelReplace`), with Binance-specific price/qty checks isolated inside `abex_oe_binance` and neutral `current_price`/`current_quantity` context fields added to `ModifyOrderCmd`. Launching `M5.3` (`feat/oe-binance`).
+- **2026-12-11 (`M5.3`)**: Completed and merged `feat/oe-binance` (`abex_oe_binance` + 14 unit/loopback tests covering `order.amend.keepPriority` only, `time` sync, `session.logon`, `userDataStream.subscribe`, `rateLimits`, `C` vs `c`, and native errors) into `main`. All 22/22 test executables (241 GoogleTest cases) pass with zero warnings and zero CJK/external leaks. Starting final milestone `M6.2` (QR credentials decode, live testnet E2E verification, operational scripts, and `README.md`).
