@@ -70,17 +70,6 @@ abex_add_role_binary(abex_logd ABEX_ROLE_LOGD
 )
 target_link_libraries(abex_logd PRIVATE spdlog::spdlog)
 
-# Common models, fixed-point decimal, errors, time, and metrics
-add_library(abex_common_models STATIC
-  common/decimal/fixed_decimal.cpp
-)
-target_include_directories(abex_common_models PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(abex_common_models PUBLIC
-  glaze::glaze
-  OpenSSL::Crypto
-  abex_warnings
-)
-
 # Unified common library (no spdlog dependency)
 add_library(abex_common STATIC
   common/decimal/fixed_decimal.cpp
@@ -91,6 +80,7 @@ add_library(abex_common STATIC
   common/logging/log.cpp
   common/logging/log_consumer.cpp
 )
+add_library(abex_common_models ALIAS abex_common)
 target_include_directories(abex_common PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(abex_common PUBLIC
   glaze::glaze
@@ -101,6 +91,16 @@ target_link_libraries(abex_common PUBLIC
 if(RT_LIB)
   target_link_libraries(abex_common PUBLIC ${RT_LIB})
 endif()
+
+# Gateway OMS deterministic order state machine
+add_library(abex_gw_oms_sm STATIC
+  gateway/oms/state_machine.cpp
+)
+target_include_directories(abex_gw_oms_sm PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(abex_gw_oms_sm PUBLIC
+  abex_common
+  abex_warnings
+)
 
 # Unit & property tests via GoogleTest + CTest
 enable_testing()
@@ -199,3 +199,21 @@ if(RT_LIB)
   target_link_libraries(test_shm_log PRIVATE ${RT_LIB})
 endif()
 add_test(NAME shm_log COMMAND test_shm_log)
+
+add_executable(test_state_machine tests/test_state_machine.cpp)
+target_include_directories(test_state_machine PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_state_machine PRIVATE
+  abex_gw_oms_sm
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME state_machine COMMAND test_state_machine)
+
+add_executable(test_state_machine_prop tests/test_state_machine_prop.cpp)
+target_include_directories(test_state_machine_prop PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_state_machine_prop PRIVATE
+  abex_gw_oms_sm
+  gtest::gtest_main
+  abex_warnings
+)
+add_test(NAME state_machine_prop COMMAND test_state_machine_prop)
